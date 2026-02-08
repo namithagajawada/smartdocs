@@ -58,7 +58,7 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Initialize components
 vector_db = VectorDatabase(persist_directory="data/chroma_db")
-vector_db.create_collection()
+vector_db.create_collection(reset=True)
 
 embedding_gen = EmbeddingGenerator()
 search_engine = SearchEngine(vector_db, embedding_gen)
@@ -73,30 +73,31 @@ db = get_db()
 
 @app.route('/api/auth/register', methods=['POST'])
 def register():
-    """Register new user"""
     try:
-        data = request.get_json()
-        
-        if not data or not data.get('email') or not data.get('password'):
+        data = request.get_json(force=True)
+
+        logger.info(f"Register payload received: {data}")
+
+        email = data.get('email')
+        password = data.get('password')
+        name = data.get('name', '')
+
+        if not email or not password:
             return jsonify({'error': 'Email and password required'}), 400
-        
-        # Check if running without MongoDB
+
         if not db.is_connected():
-            return jsonify({'error': 'User registration not available'}), 503
-        
-        # Check if user exists
-        existing_user = db.users_collection.find_one({'email': data['email']})
+            return jsonify({'error': 'Database not available'}), 503
+
+        existing_user = db.users_collection.find_one({'email': email})
         if existing_user:
             return jsonify({'error': 'User already exists'}), 409
-        
-        # Create new user
+
         user = User(
-            email=data['email'],
-            password=data['password'],
-            name=data.get('name', '')
+            email=email,
+            password=password,
+            name=name
         )
-        
-        # Insert into database
+
         user_dict = {
             'email': user.email,
             'name': user.name,
@@ -106,24 +107,21 @@ def register():
             'documents': [],
             'query_history': []
         }
-        
-        result = db.users_collection.insert_one(user_dict)
-        user._id = result.inserted_id
-        
-        # Create access token
-        access_token = create_access_token(identity=user.email)
-        
-        logger.info(f"New user registered: {user.email}")
-        
+
+        db.users_collection.insert_one(user_dict)
+
+        access_token = create_access_token(identity=email)
+
         return jsonify({
             'message': 'User registered successfully',
             'access_token': access_token,
             'user': user.to_dict()
         }), 201
-        
+
     except Exception as e:
-        logger.error(f"Registration error: {str(e)}")
-        return jsonify({'error': 'Registration failed'}), 500
+        logger.error(f"Registration error FULL: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 
 
 @app.route('/api/auth/login', methods=['POST'])

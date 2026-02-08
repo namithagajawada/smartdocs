@@ -185,35 +185,19 @@ class VectorDatabase:
             return False
     
     def delete_by_source(self, source_file: str) -> bool:
-        """
-        Delete all documents from a specific source file
-        
-        Args:
-            source_file: Source filename to delete
-            
-        Returns:
-            True if successful
-        """
         if not self.collection:
-            logger.error("Collection not initialized")
             return False
-        
+
         try:
-            # Query all documents from this source
-            results = self.collection.get(
-                where={"source_file": source_file}
-            )
-            
-            if results and results.get('ids'):
-                ids = results['ids']
+            results = self.collection.get(where={"source_file": source_file})
+            if results and results.get("ids"):
+                ids = results["ids"][0]   # 🔥 FIX HERE
                 self.collection.delete(ids=ids)
-                logger.info(f"Deleted {len(ids)} documents from {source_file}")
-            
             return True
-            
         except Exception as e:
-            logger.error(f"Error deleting documents by source: {str(e)}")
+            logger.error(str(e))
             return False
+
     
     def get_collection_stats(self) -> Dict:
         """

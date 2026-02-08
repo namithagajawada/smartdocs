@@ -89,7 +89,14 @@ const Dashboard = () => {
 
         const { results } = response.data;
         
-        alert(`✅ Successfully processed ${results.successful} of ${results.total_files} documents!\n\nTotal chunks created: ${results.total_chunks}`);
+        const totalChunks = data.file_results
+          ?.filter(f => f.success)
+          ?.reduce((sum, f) => sum + (f.chunks || 0), 0);
+
+        alert(
+          `Successfully processed ${data.successful} of ${data.total_files} documents!\n` +
+          `Total chunks created: ${totalChunks}`
+        );
         
         setSelectedFiles([]);
         if (fileInputRef.current) {

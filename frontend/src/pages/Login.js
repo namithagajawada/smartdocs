@@ -8,7 +8,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -17,14 +17,15 @@ const Login = () => {
     setError('');
     setLoading(true);
 
-    const result = await login(email, password);
-    
+    // ✅ FIX: pass object
+    const result = await login({ email, password });
+
     if (result.success) {
       navigate('/dashboard');
     } else {
       setError(result.error);
     }
-    
+
     setLoading(false);
   };
 
@@ -35,7 +36,7 @@ const Login = () => {
         <div className="gradient-circle circle-2"></div>
         <div className="gradient-circle circle-3"></div>
       </div>
-      
+
       <div className="auth-content">
         <div className="auth-card">
           <div className="auth-header">
@@ -50,7 +51,7 @@ const Login = () => {
 
           <form onSubmit={handleSubmit} className="auth-form">
             <h2 className="form-title">Welcome Back</h2>
-            
+
             {error && (
               <div className="error-message">
                 <span>⚠️</span> {error}
@@ -83,11 +84,7 @@ const Login = () => {
               />
             </div>
 
-            <button
-              type="submit"
-              className="submit-button"
-              disabled={loading}
-            >
+            <button type="submit" className="submit-button" disabled={loading}>
               {loading ? (
                 <span className="loading-spinner">⏳ Logging in...</span>
               ) : (
@@ -96,32 +93,24 @@ const Login = () => {
             </button>
 
             <div className="auth-footer">
-                <p>
-                    Don't have an account?{' '}
-                    <Link to="/register" className="auth-link">
-                    Sign up for free
-                    </Link>
-                </p>
-                <p style={{marginTop: '12px'}}>
-                    <Link to="/" className="auth-link">
-                    ← Back to home
-                    </Link>
-                </p>
-                </div>
+              <p>
+                Don't have an account?{' '}
+                <Link to="/register" className="auth-link">
+                  Sign up for free
+                </Link>
+              </p>
+              <p style={{ marginTop: '12px' }}>
+                <Link to="/" className="auth-link">
+                  ← Back to home
+                </Link>
+              </p>
+            </div>
           </form>
+
           <div className="features-preview">
-            <div className="feature-item">
-              <span className="feature-icon">🤖</span>
-              <span>AI-Powered Analysis</span>
-            </div>
-            <div className="feature-item">
-              <span className="feature-icon">🔍</span>
-              <span>Multi-Document Search</span>
-            </div>
-            <div className="feature-item">
-              <span className="feature-icon">📚</span>
-              <span>Source Attribution</span>
-            </div>
+            <div className="feature-item">🤖 AI-Powered Analysis</div>
+            <div className="feature-item">🔍 Multi-Document Search</div>
+            <div className="feature-item">📚 Source Attribution</div>
           </div>
         </div>
       </div>
