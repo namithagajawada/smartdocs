@@ -4,6 +4,8 @@ __pycache__/
 .env
 venv/
 .env.local
+.env
+backend/.env
 
 # Node / React
 node_modules/
@@ -20,3 +22,16 @@ Thumbs.db
 # Uploads / vector db
 uploads/
 data/chroma_db/
+# Environment variables
+.env
+.env.*
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/node_modules/.cache/
+
+# Python
+venv/
+__pycache__/
+*.pyc
