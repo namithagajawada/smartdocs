@@ -22,6 +22,7 @@ from utils.ingestion_pipeline import DocumentIngestion
 from utils.database import get_db
 from models.user import User
 
+from datetime import datetime
 load_dotenv()
 
 # Setup logging
@@ -242,22 +243,41 @@ def upload_documents():
         # Process documents
         logger.info(f"Processing {len(saved_files)} documents")
         results = ingestion_pipeline.process_multiple_documents(saved_files)
-        
         # Update user's document list (if not guest)
         email = get_jwt_identity()
         if db.is_connected() and email != 'guest@demo.com':
+            
+
             for file_result in results['file_results']:
-                if file_result['success']:
-                    db.users_collection.update_one(
-                        {'email': email},
-                        {'$push': {
-                            'documents': {
-                                'filename': file_result['filename'],
-                                'chunks_count': file_result.get('chunks', 0),
-                                'uploaded_at': User().created_at.isoformat()
-                            }
-                        }}
-                    )
+                db.users_collection.update_one(
+                    {'email': email},
+                    {'$push': {
+                        'documents': {
+                            'filename': file_result['filename'],
+                            'status': 'processed' if file_result['success'] else 'uploaded',
+                            'chunks_count': file_result.get('chunks', 0),
+                            'uploaded_at': datetime.utcnow().isoformat()
+                        }
+                    }}
+                )
+
+
+        # Update user's document list (if not guest)
+        #email = get_jwt_identity()
+        #if db.is_connected() and email != 'guest@demo.com':
+            # for file_result in results['file_results']:
+            #     if file_result['success']:
+            #         db.users_collection.update_one(
+            #             {'email': email},
+            #             {'$push': {
+            #                 'documents': {
+            #                     'filename': file_result['filename'],
+            #                     'chunks_count': file_result.get('chunks', 0),
+            #                     'uploaded_at': User().created_at.isoformat()
+            #                 }
+            #             }}
+            #         )
+            
         
         # Clean up uploaded files
         for filepath, _ in saved_files:
@@ -278,22 +298,47 @@ def upload_documents():
         return jsonify({'error': f'Upload failed: {str(e)}'}), 500
 
 
+#@app.route('/api/documents/list', methods=['GET'])
+#@jwt_required()
+# def list_documents():
+#     """List all processed documents"""
+#     try:
+#         stats = vector_db.get_collection_stats()
+        
+#         return jsonify({
+#             'total_documents': stats.get('total_documents', 0),
+#             'unique_sources': stats.get('unique_sources', 0),
+#             'sources': stats.get('sources', [])
+#         }), 200
+        
+#     except Exception as e:
+#         logger.error(f"List documents error: {str(e)}")
+#         return jsonify({'error': 'Failed to list documents'}), 500
 @app.route('/api/documents/list', methods=['GET'])
 @jwt_required()
 def list_documents():
-    """List all processed documents"""
     try:
-        stats = vector_db.get_collection_stats()
-        
+        email = get_jwt_identity()
+
+        if not db.is_connected() or email == 'guest@demo.com':
+            return jsonify({
+                'documents': [],
+                'total_documents': 0
+            }), 200
+
+        user = db.users_collection.find_one({'email': email})
+
+        documents = user.get('documents', []) if user else []
+
         return jsonify({
-            'total_documents': stats.get('total_documents', 0),
-            'unique_sources': stats.get('unique_sources', 0),
-            'sources': stats.get('sources', [])
+            'documents': documents,
+            'total_documents': len(documents)
         }), 200
-        
+
     except Exception as e:
         logger.error(f"List documents error: {str(e)}")
         return jsonify({'error': 'Failed to list documents'}), 500
+
 
 
 @app.route('/api/documents/delete/<filename>', methods=['DELETE'])

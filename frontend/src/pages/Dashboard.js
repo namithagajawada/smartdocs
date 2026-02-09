@@ -32,13 +32,19 @@ const Dashboard = () => {
   };
 
   const fetchDocuments = async () => {
-    try {
-      const response = await axios.get(`${API_URL}/api/documents/list`);
-      setDocuments(response.data.sources || []);
-    } catch (error) {
-      console.error('Error fetching documents:', error);
-    }
-  };
+  try {
+    const response = await axios.get(`${API_URL}/api/documents/list`, {
+      headers: {
+        Authorization: `Bearer ${user?.access_token}`
+      }
+    });
+
+    setDocuments(response.data.documents || []);
+  } catch (error) {
+    console.error('Error fetching documents:', error);
+  }
+};
+
 
   const fetchStats = async () => {
     try {
@@ -49,83 +55,246 @@ const Dashboard = () => {
     }
   };
 
+  // const handleFileSelect = (e) => {
+  //   const files = Array.from(e.target.files);
+  //   setSelectedFiles(files);
+  // };
+
   const handleFileSelect = (e) => {
-    const files = Array.from(e.target.files);
-    setSelectedFiles(files);
-  };
+  const files = Array.from(e.target.files);
 
-    const handleUpload = async () => {
-    if (selectedFiles.length === 0) {
-        alert('Please select files to upload');
-        return;
-    }
+  setSelectedFiles(prevFiles => {
+    const existingNames = prevFiles.map(f => f.name);
+    const newFiles = files.filter(f => !existingNames.includes(f.name));
+    return [...prevFiles, ...newFiles];
+  });
+};
 
-    console.log(`Uploading ${selectedFiles.length} files...`); // Debug log
 
-    setUploading(true);
-    const formData = new FormData();
+
+    // const handleUpload = async () => {
+    // if (selectedFiles.length === 0) {
+    //     alert('Please select files to upload');
+    //     return;
+    // }
+
+    // console.log(`Uploading ${selectedFiles.length} files...`); // Debug log
+
+    // setUploading(true);
+    // const formData = new FormData();
     
-    // Append each file with the SAME field name 'files'
-    selectedFiles.forEach((file, index) => {
-        console.log(`Adding file ${index + 1}: ${file.name}`); // Debug log
-        formData.append('files', file);
-    });
+    // // Append each file with the SAME field name 'files'
+    // selectedFiles.forEach((file, index) => {
+    //     console.log(`Adding file ${index + 1}: ${file.name}`); // Debug log
+    //     formData.append('files', file);
+    // });
 
-    try {
-        console.log('Sending to:', `${API_URL}/api/documents/upload`); // Debug log
+    // try {
+    //     console.log('Sending to:', `${API_URL}/api/documents/upload`); // Debug log
         
-        const response = await axios.post(
-        `${API_URL}/api/documents/upload`, 
-        formData,
-        {
-            headers: {
-            'Content-Type': 'multipart/form-data'
-            },
-            timeout: 300000 // 5 minutes timeout for large files
-        }
-        );
+    //     const response = await axios.post(
+    //     `${API_URL}/api/documents/upload`, 
+    //     formData,
+    //     {
+    //         headers: {
+    //         'Content-Type': 'multipart/form-data'
+    //         },
+    //         timeout: 300000 // 5 minutes timeout for large files
+    //     }
+    //     );
 
-        console.log('Upload response:', response.data); // Debug log
+    //     console.log('Upload response:', response.data); // Debug log
 
-        const { results } = response.data;
+    //     const { results } = response.data;
         
-        const totalChunks = data.file_results
-          ?.filter(f => f.success)
-          ?.reduce((sum, f) => sum + (f.chunks || 0), 0);
+    //     const totalChunks = data.file_results
+    //       ?.filter(f => f.success)
+    //       ?.reduce((sum, f) => sum + (f.chunks || 0), 0);
 
-        alert(
-          `Successfully processed ${data.successful} of ${data.total_files} documents!\n` +
-          `Total chunks created: ${totalChunks}`
-        );
+    //     alert(
+    //       `Successfully processed ${data.successful} of ${data.total_files} documents!\n` +
+    //       `Total chunks created: ${totalChunks}`
+    //     );
         
-        setSelectedFiles([]);
-        if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-        }
+    //     setSelectedFiles([]);
+    //     if (fileInputRef.current) {
+    //     fileInputRef.current.value = '';
+    //     }
         
-        fetchDocuments();
-        fetchStats();
-        setActiveTab('query');
+    //     fetchDocuments();
+    //     fetchStats();
+    //     setActiveTab('query');
         
-    } catch (error) {
-        console.error('Upload error:', error); // Debug log
-        console.error('Error response:', error.response); // Debug log
+    // } catch (error) {
+    //     console.error('Upload error:', error); // Debug log
+    //     console.error('Error response:', error.response); // Debug log
         
-        let errorMessage = 'Upload failed: ';
+    //     let errorMessage = 'Upload failed: ';
         
-        if (error.response) {
-        errorMessage += error.response.data?.error || error.response.statusText;
-        } else if (error.request) {
-        errorMessage += 'Cannot connect to server. Is backend running on port 5000?';
-        } else {
-        errorMessage += error.message;
-        }
+    //     if (error.response) {
+    //     errorMessage += error.response.data?.error || error.response.statusText;
+    //     } else if (error.request) {
+    //     errorMessage += 'Cannot connect to server. Is backend running on port 5000?';
+    //     } else {
+    //     errorMessage += error.message;
+    //     }
         
-        alert(errorMessage);
-    } finally {
-        setUploading(false);
+    //     alert(errorMessage);
+    // } finally {
+    //     setUploading(false);
+    // }
+    // };
+
+    //second
+
+//      const handleUpload = async () => {
+//   if (selectedFiles.length === 0) {
+//     alert('Please select files to upload');
+//     return;
+//   }
+
+//   setUploading(true);
+//   const formData = new FormData();
+
+//   selectedFiles.forEach(file => {
+//     formData.append('files', file);
+//   });
+
+//   try {
+//     const response = await axios.post(
+//       `${API_URL}/api/documents/upload`,
+//       formData,
+//       {
+//         headers: { 'Content-Type': 'multipart/form-data' },
+//         timeout: 300000
+//       }
+//     );
+
+//     console.log('Upload response:', response.data);
+
+//     // ✅ ALWAYS define data first
+//     const data = response.data || {};
+
+//     // ✅ Support both backend formats safely
+//     const results =
+//       Array.isArray(data.results)
+//         ? data.results
+//         : Array.isArray(data.file_results)
+//           ? data.file_results
+//           : [];
+
+//     if (results.length === 0) {
+//       alert('Upload completed, but no files were processed.');
+//       return;
+//     }
+
+//     const successfulFiles = results.filter(
+//       r => r.status === 'success' || r.success === true
+//     );
+
+//     const totalChunks = successfulFiles.reduce(
+//       (sum, r) => sum + (r.chunks_created || r.chunks || 0),
+//       0
+//     );
+
+//     alert(
+//       `Successfully processed ${successfulFiles.length} of ${results.length} documents!\n` +
+//       `Total chunks created: ${totalChunks}`
+//     );
+
+//     setSelectedFiles([]);
+//     if (fileInputRef.current) fileInputRef.current.value = '';
+
+//     fetchDocuments();
+//     fetchStats();
+//     setActiveTab('query');
+
+//   } catch (error) {
+//     console.error('Upload error:', error);
+
+//     let errorMessage = 'Upload failed: ';
+//     if (error.response) {
+//       errorMessage += error.response.data?.error || error.response.statusText;
+//     } else if (error.request) {
+//       errorMessage += 'Cannot connect to server. Is backend running on port 5000?';
+//     } else {
+//       errorMessage += error.message;
+//     }
+
+//     alert(errorMessage);
+//   } finally {
+//     setUploading(false);
+//   }
+// };
+
+//ignored open  ai working
+const handleUpload = async () => {
+  if (selectedFiles.length === 0) {
+    alert('Please select files to upload');
+    return;
+  }
+
+  setUploading(true);
+  const formData = new FormData();
+
+  selectedFiles.forEach(file => {
+    formData.append('files', file);
+  });
+
+  try {
+    const response = await axios.post(
+      `${API_URL}/api/documents/upload`,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000
+      }
+    );
+
+    const data = response.data;
+    const results = data.results || {};
+
+    const total = results.total_files || 0;
+    const success = results.successful || 0;
+    const failed = results.failed || 0;
+
+    let message = `Upload completed.\n\nSuccessful: ${success}\nFailed: ${failed}`;
+
+    if (failed > 0) {
+      message += `\n\n⚠️ Files were uploaded but processing failed (likely API quota issue).`;
     }
-    };
+
+    alert(message);
+
+    // Reset UI
+    setSelectedFiles([]);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+
+    // Refresh lists
+    fetchDocuments();
+    fetchStats();
+
+    if (success > 0) {
+      setActiveTab('documents');
+    }
+
+  } catch (error) {
+    let errorMessage = 'Upload failed: ';
+    if (error.response) {
+      errorMessage += error.response.data?.error || error.response.statusText;
+    } else if (error.request) {
+      errorMessage += 'Cannot connect to server. Is backend running?';
+    } else {
+      errorMessage += error.message;
+    }
+    alert(errorMessage);
+  } finally {
+    setUploading(false);
+  }
+};
+
+
+
   const handleQuery = async (e) => {
     e.preventDefault();
     if (!question.trim()) return;
@@ -306,7 +475,7 @@ const Dashboard = () => {
           <div className="stat-card">
             <div className="stat-icon">📚</div>
             <div className="stat-info">
-              <div className="stat-value">{stats.total_documents}</div>
+              <div className="stat-value">{documents.length}</div>
               <div className="stat-label">Total Chunks</div>
             </div>
           </div>
@@ -364,6 +533,16 @@ const Dashboard = () => {
                 <ul>
                   {documents.map((doc, index) => (
                     <li key={index} className="document-item">
+                      <span>📄 {doc.filename}</span>
+                      <span className="status">
+                        {doc.status === 'processed' ? '✅ Processed' : '📤 Uploaded'}
+                      </span>
+                    </li>
+                  ))}
+
+
+                  {/* {documents.map((doc, index) => (
+                    <li key={index} className="document-item">
                       <span className="doc-icon">📄</span>
                       <span className="doc-name" title={doc}>{doc}</span>
                       <button
@@ -374,7 +553,7 @@ const Dashboard = () => {
                         🗑️
                       </button>
                     </li>
-                  ))}
+                  ))} */}
                 </ul>
               )}
             </div>
